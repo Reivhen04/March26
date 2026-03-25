@@ -1,0 +1,195 @@
+/* PCC IOT MASTER STYLESHEET
+   Project: Lab Monitoring System
+   Version: 1.1 (Fixed Tailwind Directives)
+*/
+
+:root {
+    --maroon: #800000;
+    --maroon-light: #a00000;
+    --maroon-dark: #600000;
+    --bg-main: #f8fafc;
+    --sidebar-width: 260px;
+    --glass: rgba(255, 255, 255, 0.9);
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    background-color: var(--bg-main);
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    color: #1e293b;
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+}
+
+/* --- SIDEBAR NAVIGATION --- */
+.sidebar {
+    width: var(--sidebar-width);
+    background-color: var(--maroon);
+    color: white;
+    height: 100vh;
+    position: fixed;
+    left: 0;
+    top: 0;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    z-index: 50;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 4px 0 10px rgba(0, 0, 0, 0.1);
+}
+
+.sidebar-header {
+    padding: 2.5rem 1.5rem;
+    font-weight: 800;
+    font-size: 1.25rem;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    letter-spacing: -0.025em;
+}
+
+.nav-item {
+    padding: 0.75rem 1.25rem;
+    margin: 0.2rem 1rem;
+    border-radius: 0.75rem;
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    color: rgba(255, 255, 255, 0.7);
+    text-decoration: none;
+    font-weight: 500;
+    font-size: 0.95rem;
+    transition: all 0.2s ease;
+}
+
+.nav-item i {
+    width: 20px;
+    height: 20px;
+}
+
+.nav-item:hover {
+    background: rgba(255, 255, 255, 0.1);
+    color: white;
+}
+
+.nav-item.active {
+    background: white;
+    color: var(--maroon);
+    font-weight: 700;
+    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+}
+
+/* --- MAIN CONTENT LAYOUT --- */
+.main-wrapper {
+    margin-left: var(--sidebar-width);
+    padding: 2.5rem;
+    min-height: 100vh;
+    transition: margin 0.3s ease;
+}
+
+/* --- UNIFORM CARDS --- */
+.card {
+    background: white;
+    border-radius: 1.25rem;
+    padding: 1.5rem;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05), 0 1px 2px rgba(0, 0, 0, 0.03);
+    border: 1px solid #e2e8f0;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 20px rgba(0, 0, 0, 0.05);
+}
+
+/* Primary Stat Card (Maroon) */
+.stats-card {
+    background: linear-gradient(135deg, var(--maroon), var(--maroon-light));
+    color: white;
+    padding: 1.5rem;
+    border-radius: 1.25rem;
+    display: flex;
+    align-items: center;
+    gap: 1.25rem;
+    box-shadow: 0 10px 15px -3px rgba(128, 0, 0, 0.25);
+}
+
+/* --- TOGGLE SWITCH STYLES --- */
+.switch { position: relative; display: inline-block; width: 44px; height: 22px; }
+.switch input { opacity: 0; width: 0; height: 0; }
+.slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #e2e8f0; transition: .3s; border-radius: 34px; }
+.slider:before { position: absolute; content: ""; height: 16px; width: 16px; left: 3px; bottom: 3px; background-color: white; transition: .3s; border-radius: 50%; }
+input:checked + .slider { background-color: #10b981; }
+input:checked + .slider:before { transform: translateX(22px); }
+
+/* --- FILTER BUTTONS (Fixed Tailwind Errors) --- */
+/* Sidebar/Dashboard Component Styles */
+.filter-btn {
+    padding: 0.375rem 1rem;
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    border-radius: 0.5rem;
+    transition: all 0.2s ease;
+    cursor: pointer;
+    color: #64748b;
+    border: none;
+    background: transparent;
+}
+
+.filter-btn.active {
+    background-color: white;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+    color: var(--maroon);
+}
+
+.filter-btn:hover:not(.active) {
+    background-color: rgba(255, 255, 255, 0.5);
+}
+
+/* --- MOBILE RESPONSIVENESS --- */
+@media (max-width: 768px) {
+    .sidebar {
+        transform: translateX(-100%);
+    }
+    
+    .sidebar.active {
+        transform: translateX(0);
+    }
+    
+    .main-wrapper {
+        margin-left: 0;
+        padding: 1.5rem;
+        padding-top: 5rem;
+    }
+}
+
+/* Status Colors */
+.border-status-normal { 
+    border-color: #10b981 !important; 
+    box-shadow: 0 0 15px rgba(16, 185, 129, 0.1); 
+} /* Green */
+
+.border-status-low { 
+    border-color: #3b82f6 !important; 
+    box-shadow: 0 0 15px rgba(59, 130, 246, 0.1); 
+} /* Blue */
+
+.border-status-high { 
+    border-color: #ef4444 !important; 
+    box-shadow: 0 0 15px rgba(239, 68, 68, 0.1); 
+} /* Red */
+
+/* Scrollbar Styles */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: #f1f1f1; }
+::-webkit-scrollbar-thumb { 
+    background: #800000; 
+    border-radius: 10px; 
+}

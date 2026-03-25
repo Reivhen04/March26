@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - PCC IOT</title>
+    <link rel="icon" type="image/png" href="pcctruelogo.png">
+    <link rel="stylesheet" href="style.css">
+    
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+</head>
+<body class="antialiased bg-gray-50">
+
+    <button id="menu-toggle" class="sm:hidden p-4 absolute top-0 left-0 text-maroon z-50">
+        <i data-lucide="menu" class="w-6 h-6"></i>
+    </button>
+
+    <aside id="sidebar" class="sidebar">
+        <div class="sidebar-header"><i data-lucide="shield-check"></i> PCC IOT</div>
+        <nav class="flex-grow mt-6">
+            <a href="1_dashboard_trial.html" class="nav-item active"><i data-lucide="layout-dashboard"></i> Dashboard</a>
+            <a href="2_analytics_trial.html" class="nav-item"><i data-lucide="bar-chart-3"></i> Analytics</a>
+            <a href="3_alert_trial.html" class="nav-item"><i data-lucide="bell"></i> Alerts</a>
+            <a href="4_settings_trial.html" class="nav-item"><i data-lucide="settings"></i> Settings</a>
+        </nav>
+        <div class="p-4 border-t border-white/10">
+            <a href="login.html" class="nav-item opacity-60"><i data-lucide="log-out"></i> Logout</a>
+        </div>
+    </aside>
+
+    <main class="main-wrapper">
+        <div class="max-w-[1440px] mx-auto">
+            
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-10">
+                <div class="stats-card">
+                    <i data-lucide="layers" class="w-8 h-8 opacity-40"></i>
+                    <div><p class="text-[10px] uppercase font-bold opacity-70 tracking-widest">Total Rooms</p><h2 class="text-4xl font-bold">6</h2></div>
+                </div>
+                <div class="card border-l-4 border-green-500 flex items-center gap-4 text-gray-800">
+                    <div class="p-3 bg-green-50 rounded-lg text-green-600"><i data-lucide="check-circle" class="w-6 h-6"></i></div>
+                    <div><p class="text-[10px] uppercase font-bold text-gray-400 tracking-widest">Normal</p><h2 id="normal-count" class="text-3xl font-bold">--</h2></div>
+                </div>
+                <div class="card border-l-4 border-yellow-500 flex items-center gap-4 text-gray-800">
+                    <div class="p-3 bg-yellow-50 rounded-lg text-yellow-600"><i data-lucide="alert-triangle" class="w-6 h-6"></i></div>
+                    <div><p class="text-[10px] uppercase font-bold text-gray-400 tracking-widest">Critical</p><h2 id="alert-count" class="text-3xl font-bold">--</h2></div>
+                </div>
+                <div class="card border-l-4 border-blue-500 flex items-center gap-4 text-gray-800">
+                    <div class="p-3 bg-blue-50 rounded-lg text-blue-600"><i data-lucide="thermometer" class="w-6 h-6"></i></div>
+                    <div><p class="text-[10px] uppercase font-bold text-gray-400 tracking-widest">Avg Temp</p><h2 id="avg-temp" class="text-3xl font-bold">--</h2></div>
+                </div>
+            </div>
+
+            <div class="flex flex-col md:flex-row items-center justify-between gap-4 mb-8">
+                <div class="relative w-full md:w-96">
+                    <i data-lucide="search" class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400"></i>
+                    <input type="text" id="labSearch" placeholder="Search Laboratory (e.g. 401)..." 
+                           class="w-full pl-10 pr-4 py-2 bg-white border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-maroon/20 transition-all shadow-sm">
+                </div>
+                
+                <div class="flex bg-gray-200/50 p-1 rounded-xl w-full md:w-auto">
+                    <button onclick="setFilter('all')" id="btn-all" class="filter-btn active">All Rooms</button>
+                    <button onclick="setFilter('on')" id="btn-on" class="filter-btn">Turned On</button>
+                    <button onclick="setFilter('off')" id="btn-off" class="filter-btn">Turned Off</button>
+                </div>
+            </div>
+
+            <div id="lab-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                </div>
+        </div>
+    </main>
+
+    <script>
+        lucide.createIcons();
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyD6hDeluQQcKSgs-04ZGSc8kzJj1IigLQI",
+            databaseURL: "https://iot-capstone-44337-default-rtdb.asia-southeast1.firebasedatabase.app/",
+            projectId: "iot-capstone-44337"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+
+        const labs = ["Room_1", "Room_2", "Room_3", "Room_4", "Room_5", "Room_6"];
+        const roomLabels = ["401", "402", "403", "404", "405", "406"];
+        let latestData = new Array(6).fill({ temperature: 0, status: "NORMAL", ac: false, humidity: 0, thresholds: {minTemp: 20, maxTemp: 30} });
+        
+        let currentFilter = 'all'; 
+        let searchQuery = '';
+
+        function setFilter(type) {
+            currentFilter = type;
+            document.querySelectorAll('.filter-btn').forEach(btn => btn.classList.remove('active'));
+            document.getElementById(`btn-${type}`).classList.add('active');
+            renderDashboard();
+        }
+
+        document.getElementById('labSearch').addEventListener('input', (e) => {
+            searchQuery = e.target.value.toLowerCase();
+            renderDashboard();
+        });
+
+        function toggleAC(roomPath, isChecked) {
+            db.ref(roomPath).update({ ac: isChecked }).catch((error) => console.error("Update Error:", error));
+        }
+
+        function renderDashboard() {
+            let sumT = 0;
+            let criticalCount = 0;
+            let gridHtml = "";
+
+            latestData.forEach((d, i) => {
+                const label = roomLabels[i];
+                const roomPath = labs[i];
+                const temp = d.temperature || 0;
+                const hum = d.humidity || 0;
+                
+                const minT = (d.thresholds && d.thresholds.minTemp) ? d.thresholds.minTemp : 20;
+                const maxT = (d.thresholds && d.thresholds.maxTemp) ? d.thresholds.maxTemp : 30;
+                
+                const isTooHigh = temp > maxT;
+                const isTooLow = temp < minT;
+                const isCrit = isTooHigh || isTooLow || d.status === "ALARM";
+                
+                sumT += temp;
+                if (isTooHigh || d.status === "ALARM") criticalCount++;
+
+                if (label.includes(searchQuery) && (currentFilter === 'all' || (currentFilter === 'on' && d.ac) || (currentFilter === 'off' && !d.ac))) {
+                    const progressWidth = Math.min(Math.max((temp - minT) / (maxT - minT) * 100, 0), 100);
+                    
+                    // Logic: Determine color based on temp status
+                    let statusClass = "border-status-normal";
+                    if (isTooHigh) statusClass = "border-status-high";
+                    else if (isTooLow) statusClass = "border-status-low";
+
+                    // Apply grayscale if AC is OFF
+                    const finalStyle = d.ac ? statusClass : "border-gray-200 opacity-80 grayscale-[0.4]";
+
+                    gridHtml += `
+                        <div class="card p-5 transition-all duration-500 border-t-4 ${finalStyle}">
+                            <div class="flex justify-between items-center mb-6">
+                                <h3 class="font-black text-gray-800 tracking-tight uppercase">Room ${label}</h3>
+                                <div class="flex flex-col items-center">
+                                    <label class="switch">
+                                        <input type="checkbox" ${d.ac ? 'checked' : ''} onchange="toggleAC('${roomPath}', this.checked)">
+                                        <span class="slider"></span>
+                                    </label>
+                                    <span class="text-[8px] font-bold text-gray-400 mt-1 uppercase">AC Power</span>
+                                </div>
+                            </div>
+                            <div class="mb-2">
+                                <span class="text-[9px] font-black uppercase ${isTooHigh ? 'text-red-500' : (isTooLow ? 'text-blue-500' : 'text-green-500')}">
+                                    ● ${isTooHigh ? 'Too High' : (isTooLow ? 'Too Low' : 'Normal')}
+                                </span>
+                            </div>
+                            <div class="flex gap-4 mb-6">
+                                <div class="flex-1 bg-gray-50 rounded-xl p-4 text-center border border-gray-100 ${isTooHigh ? 'bg-red-50/50' : (isTooLow ? 'bg-blue-50/50' : '')}">
+                                    <i data-lucide="thermometer" class="w-4 h-4 mx-auto mb-1 ${isTooHigh ? 'text-red-500' : (isTooLow ? 'text-blue-500' : 'text-gray-400')}"></i>
+                                    <h2 class="text-2xl font-black ${isTooHigh ? 'text-red-600' : (isTooLow ? 'text-blue-600' : 'text-gray-800')}">${temp.toFixed(1)}°C</h2>
+                                    <p class="text-[8px] font-bold text-gray-400 uppercase tracking-widest mt-1">Temp</p>
+                                </div>
+                                <div class="flex-1 bg-gray-50 rounded-xl p-4 text-center border border-gray-100">
+                                    <i data-lucide="droplets" class="w-4 h-4 mx-auto mb-1 text-blue-400"></i>
+                                    <h2 class="text-2xl font-black text-blue-900">${hum}%</h2>
+                                    <p class="text-[8px] font-bold text-gray-400 uppercase tracking-widest mt-1">Humidity</p>
+                                </div>
+                            </div>
+                            <div class="relative pt-1">
+                                <div class="flex mb-2 items-center justify-between text-[8px] font-bold text-gray-400 uppercase">
+                                    <span>Min ${minT}°C</span>
+                                    <span>Max ${maxT}°C</span>
+                                </div>
+                                <div class="overflow-hidden h-1.5 mb-2 rounded bg-gray-100">
+                                    <div style="width:${progressWidth}%" class="h-full transition-all duration-1000 ${isTooHigh ? 'bg-red-500' : (isTooLow ? 'bg-blue-500' : 'bg-green-500')}"></div>
+                                </div>
+                            </div>
+                        </div>`;
+                }
+            });
+
+            document.getElementById('avg-temp').innerText = (sumT / 6).toFixed(1) + "°C";
+            document.getElementById('alert-count').innerText = criticalCount;
+            document.getElementById('normal-count').innerText = (6 - criticalCount);
+            document.getElementById('lab-grid').innerHTML = gridHtml || `<div class="col-span-full py-20 text-center text-gray-400 text-xs font-bold uppercase tracking-widest">No matching laboratories found</div>`;
+            lucide.createIcons();
+        }
+
+        labs.forEach((room, index) => {
+            db.ref(room).on("value", (snap) => {
+                if(snap.val()) {
+                    latestData[index] = snap.val();
+                    renderDashboard();
+                }
+            });
+        });
+    </script>
+</body>
+</html>
